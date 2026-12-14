@@ -26,7 +26,7 @@
   \textbf{Ime i prezime} & Student Studentić \\
   \textbf{Broj indeksa} & 0000/0000 \\
   \textbf{Tema projektnog zadatka} & Topološko duboko učenje višeg reda: ćelijske mreže sa prosleđivanjem poruka
-  naspram standardnih grafovskih neuronskih mreža (GCN, GIN) \\
+  naspram standardnih grafovskih neuronskih mreža (GCN, engl.\ \emph{Graph Convolutional Network}; GIN, engl.\ \emph{Graph Isomorphism Network}) \\
   \textbf{Skup podataka} & ZINC (podskup od 12\,000 molekula, regresija) i MUTAG (188 molekula, binarna klasifikacija) \\
   \bottomrule
 \end{tabularx}
@@ -41,11 +41,6 @@ jedinjenja u velikoj meri zavise od prstenova (npr.\ benzenskog prstena), a stan
 Topološko duboko učenje rešava ovaj problem tako što graf ,,podiže'' u bogatiju strukturu.
 Molekul se predstavlja kao dvodimenzionalni ćelijski kompleks: atomi su 0-ćelije, veze su 1-ćelije,
 a prstenovi (indukovani ciklusi dužine do $k$) su 2-ćelije~\cite{bodnar2021cwn}.
-Struktura kompleksa je opisana matricama incidencije $\mathbf{B}_1$ (čvor--veza) i $\mathbf{B}_2$
-(veza--prsten), za koje važi $\mathbf{B}_1\mathbf{B}_2=\mathbf{0}$, i Hodge-ovim Laplasijanima
-$\mathbf{L}_0=\mathbf{B}_1\mathbf{B}_1^\top$,
-$\mathbf{L}_1=\mathbf{B}_1^\top\mathbf{B}_1+\mathbf{B}_2\mathbf{B}_2^\top$,
-$\mathbf{L}_2=\mathbf{B}_2^\top\mathbf{B}_2$~\cite{lim2020hodge}.
 Cilj projekta je da se na molekulskim skupovima uporede GCN, GIN i pojednostavljena ćelijska mreža
 (CINLite) pri istom broju parametara. Porede se tačnost i računska cena (vreme po epohi, memorija),
 a ablacijom bez 2-ćelija proverava se koliko dobitka zaista donose prstenovi.
@@ -65,12 +60,12 @@ a ablacijom bez 2-ćelija proverava se koliko dobitka zaista donose prstenovi.
 \subsection{Pregled relevantnih pristupa}
 \textbf{GCN}~\cite{kipf2017gcn} je spektralno motivisana konvolucija prvog reda,
 $\mathbf{H}^{(l+1)}=\sigma(\tilde{\mathbf{D}}^{-1/2}\tilde{\mathbf{A}}\tilde{\mathbf{D}}^{-1/2}\mathbf{H}^{(l)}\mathbf{W}^{(l)})$.
-Jednostavna je i brza, ali ne koristi osobine veza i nije injektivna nad multiskupovima suseda.
+Jednostavna je i brza, ali ne koristi osobine veza.
 
 \textbf{GIN}~\cite{xu2019gin} pokazuje da je prosleđivanje poruka najviše onoliko moćno koliko 1-WL
 test. Predlaže agregaciju sumom i MLP,
 $h_v^{(l+1)}=\mathrm{MLP}\big((1+\epsilon)h_v^{(l)}+\sum_{u\in N(v)}h_u^{(l)}\big)$,
-koja dostiže tu granicu. Varijanta GINE dodaje osobine veza u poruke.
+koja dostiže tu granicu. Varijanta GINE (E od engl.\ \emph{edge features}, osobine veza) dodaje osobine veza u poruke.
 
 \textbf{MPSN / SIN}~\cite{bodnar2021mpsn} prenosi prosleđivanje poruka na simplicijalne
 komplekse (klike postaju simpleksi) i definiše simplicijalni WL test, koji je strogo jači od 1-WL.
@@ -81,9 +76,6 @@ biti proizvoljni prstenovi. Poruke idu po \emph{boundary} relaciji (atomi$\to$ve
 i po \emph{upper} susedstvu (atomi povezani vezom, veze u istom prstenu). CIN je strogo izražajniji od
 1-WL i može da ,,premosti'' prsten u konstantnom broju slojeva, nezavisno od veličine prstena.
 
-\textbf{Hodge-ovi Laplasijani}~\cite{lim2020hodge} daju linearno-algebarsku osnovu:
-$\dim\ker\mathbf{L}_k$ jednak je $k$-tom Betijevom broju, a ćelijsko prosleđivanje poruka
-može se posmatrati kao nelinearno uopštenje difuzije $\mathbf{L}_k\mathbf{H}_k$.
 
 \textbf{Benchmark na skupu ZINC}~\cite{dwivedi2020benchmarking} uvodi ZINC (12\,000 molekula) kao
 standardni skup za poređenje GNN-ova i fiksira protokol: podela 10\,000 / 1\,000 / 1\,000, cilj
@@ -132,8 +124,7 @@ pri oko 100k parametara, ali joj epoha traje oko 335\,s naspram 5{,}4\,s za Gate
 autora), uz veliko rasipanje ($\pm0{,}054$).
 Ablacija~\cite{bodnar2021cwn} pokazuje da deo dobitka dolazi od eksplicitnog ažuriranja veza,
 a deo od samih prstenova. U projektu se ovo proverava pod kontrolisanim uslovima: isti budžet
-parametara, isti batch-evi i merenje računske cene, uz jednostavnu implementaciju zasnovanu na
-retkim matricama $\mathbf{B}_1$, $\mathbf{B}_2$.
+parametara, isti batch-evi i merenje računske cene.
 
 \begin{thebibliography}{9}
 \bibitem{kipf2017gcn} T.~N. Kipf, M.~Welling, ,,Semi-Supervised Classification with Graph Convolutional
@@ -150,8 +141,6 @@ retkim matricama $\mathbf{B}_1$, $\mathbf{B}_2$.
 \bibitem{fey2020himp} M.~Fey, J.-G. Yuen, F.~Weichert, ,,Hierarchical Inter-Message Passing for
   Learning on Molecular Graphs'', \emph{ICML Workshop on Graph Representation Learning and Beyond
   (GRL+)}, 2020. arXiv:2006.12179.
-\bibitem{lim2020hodge} L.-H. Lim, ,,Hodge Laplacians on Graphs'', \emph{SIAM Review}, 62(3), 2020.
-  arXiv:1507.05379.
 \end{thebibliography}
 
 \end{document}
