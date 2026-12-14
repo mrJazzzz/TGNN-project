@@ -8,3 +8,8 @@ __pycache__/
 *.log
 *.out
 *.synctex.gz
+
+# Rezultati: logovi i sirovi JSON-ovi (tabele i grafici ostaju u repozitorijumu)
+results/*_log*.txt
+results/*_err*.txt
+results/*/*.json
