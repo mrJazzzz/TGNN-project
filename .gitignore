@@ -16,3 +16,6 @@ results/*/*.json
 
 # Radovi iz Literatura/ su tudje publikacije: lokalno, ne u repozitoriju
 Literatura/*.pdf
+
+# Tekstualne kopije radova iz Literatura/ (isto kao PDF: lokalno, ne u repozitoriju)
+Literatura/md/
