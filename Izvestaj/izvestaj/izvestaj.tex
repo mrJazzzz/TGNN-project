@@ -1,0 +1,750 @@
+% Izvestaj projekta -- prati strukturu "Katedra SiS - Obrazac za pisanje diplomskih radova 2017.docx"
+% Prevodjenje (iz ovog foldera):  pdflatex izvestaj.tex  (dva puta, zbog sadrzaja i referenci)
+%
+% Mesta koja cekaju podatke oznacena su makroom \podatak{...} (crveni tekst).
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}                 % Times (preporuka obrasca: Times New Roman 12)
+\renewcommand{\ttdefault}{lmtt}       % vektorski font za kod (podrazumevani je ovde rasterski)
+\usepackage[serbian]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{setspace}
+\usepackage[hidelinks]{hyperref}
+
+\onehalfspacing
+\setlength{\parskip}{0.4em}
+\captionsetup{labelsep=period, font=small}
+\graphicspath{{../../results/}}
+
+% Placeholder za podatke koji jos nisu poznati
+\newcommand{\podatak}[1]{\textcolor{red}{[#1]}}
+% Ukljuci sliku ako postoji, inace prikazi okvir sa napomenom
+\newcommand{\slikaakopostoji}[2]{%
+  \IfFileExists{../../results/#1}{\includegraphics[width=#2]{#1}}%
+  {\fbox{\parbox{0.8\textwidth}{\centering\vspace{2em}\podatak{slika \texttt{\detokenize{#1}} -- pokrenuti eksperiment}\vspace{2em}}}}}
+
+\begin{document}
+
+% =====================================================================
+% NASLOVNA STRANA
+% =====================================================================
+\begin{titlepage}
+  \centering
+  {\large Univerzitet u Beogradu -- Elektrotehnički fakultet\par}
+  {\large Katedra za signale i sisteme\par}
+  \vspace{4cm}
+  {\Large\bfseries IZVEŠTAJ O PROJEKTNOM ZADATKU\par}
+  \vspace{0.6cm}
+  {\large Predmet: Neuralne mreže\par}
+  \vspace{1.5cm}
+  {\LARGE\bfseries Topološko duboko učenje višeg reda:\\[0.2em]
+   ćelijske neuronske mreže naspram standardnih\\[0.2em]
+   grafovskih neuronskih mreža na molekulskim grafovima\par}
+  \vfill
+  \begin{flushleft}
+    \textbf{Kandidat}\\
+    Student Studentić, br. indeksa 0000/0000\\[1em]
+    \textbf{Mentor}\\
+    dr Ime Prezime, docent
+  \end{flushleft}
+  \vspace{1.5cm}
+  {Beograd, decembar 2026. godine\par}
+\end{titlepage}
+
+% =====================================================================
+\section*{PREDGOVOR}
+\addcontentsline{toc}{section}{PREDGOVOR}
+Ovaj izveštaj je urađen u okviru projektnog zadatka na predmetu \podatak{pun naziv i šifra predmeta},
+\podatak{semestar}, kod nastavnika \podatak{imena nastavnika}. Sav programski kod je napisan
+samostalno u programskom jeziku Python (PyTorch, PyTorch Geometric, SciPy, NetworkX). Eksperimenti su
+izvršeni na ličnom računaru, bez grafičke kartice.
+
+% =====================================================================
+\section*{REZIME RADA}
+\addcontentsline{toc}{section}{REZIME RADA}
+Grafovske neuronske mreže (engl. \emph{Graph Neural Networks}, GNN) koje prosleđuju poruke između
+susednih čvorova ne mogu da razlikuju više grafova od Weisfeiler--Lehman testa i ne modeluju
+eksplicitno strukture višeg reda, kao što su prstenovi u molekulima. U ovom radu se molekulski
+grafovi podižu u dvodimenzionalne ćelijske komplekse: atomi postaju 0-ćelije, veze 1-ćelije, a
+prstenovi dužine do šest atoma 2-ćelije. Implementirana je pojednostavljena ćelijska mreža
+(CINLite), koja poruke prosleđuje pomoću retkih matrica incidencije i susedstva izvedenih iz njih.
+Ona je upoređena sa mrežama GCN i GIN, kao i sa sopstvenom varijantom bez 2-ćelija, pri jednakom
+broju parametara (oko 100\,000), na skupovima ZINC (regresija) i MUTAG (klasifikacija). Ispravnost
+operatora ($\mathbf{B}_1\mathbf{B}_2=\mathbf{0}$) proverena je za svaki od 12\,188 molekula.
+
+Na skupu ZINC CINLite postiže test MAE $0{,}138\pm0{,}005$, otprilike upola manji od GIN-a
+($0{,}271\pm0{,}015$) i više od tri puta manji od GCN-a ($0{,}453\pm0{,}004$). Bez 2-ćelija greška
+raste na $0{,}302\pm0{,}008$, što nije bolje od GIN-a, pa poboljšanje u ovom eksperimentu potiče od
+prstenova. Na skupu MUTAG CINLite ima najveću tačnost ($88{,}8\pm5{,}5$\,\% naspram
+$84{,}6\pm6{,}8$\,\% za GIN), ali je razlika unutar standardne devijacije. Cena je duže računanje,
+na ZINC-u oko $1{,}7$ puta po epohi u odnosu na GIN, uz praktično istu zauzetu memoriju procesa.
+Rezultati na skupu ZINC su srednje vrednosti tri inicijalizacije po modelu.
+
+% =====================================================================
+\section*{ZAHVALNICA}
+\addcontentsline{toc}{section}{ZAHVALNICA}
+\podatak{opciono}
+
+\hfill Student Studentić\\
+\hspace*{\fill}U Beogradu, decembar 2026.
+
+\clearpage
+{\setstretch{1.15}\setlength{\parskip}{0pt}\tableofcontents}
+\clearpage
+
+% =====================================================================
+\section{UVOD}
+\label{sec:uvod}
+Molekuli se prirodno predstavljaju grafovima: atomi su čvorovi, a hemijske veze su grane.
+Grafovske neuronske mreže zasnovane na prosleđivanju poruka (engl. \emph{message passing}) danas su
+standardni alat za predviđanje svojstava molekula. U svakom sloju takve mreže čvor agregira
+reprezentacije svojih suseda. Xu i saradnici~\cite{xu2019gin} su pokazali da je izražajna moć ovakvih
+modela ograničena Weisfeiler--Lehman (1-WL) testom izomorfizma. To znači da postoje parovi
+neizomorfnih grafova koje nijedan takav model ne može da razlikuje, i da mnoge podstrukture
+(npr.\ ciklusi) ne mogu da se prebroje. Kod molekula je ovo posebno važno jer svojstva jedinjenja
+u velikoj meri zavise od prstenova, a standardni GNN ne posmatra prsten kao celinu.
+
+Topološko duboko učenje rešava ovaj problem tako što graf ,,podiže'' (engl. \emph{lifting}) u bogatiju
+kombinatornu strukturu. Bodnar i saradnici su najpre uveli prosleđivanje poruka na simplicijalnim
+kompleksima (MPSN)~\cite{bodnar2021mpsn}, a zatim na opštijim ćelijskim kompleksima
+(CWN)~\cite{bodnar2021cwn}, u kojima 2-ćelije mogu biti proizvoljni prstenovi. Njihov model CIN
+postiže najbolje rezultate na skupu ZINC (MAE $0{,}079$ naspram $0{,}252$ za GIN, bez ograničenja broja parametara) i dokazano je
+izražajniji od 1-WL testa. Prstenovi se na ZINC-u mogu uvesti i drugačije: HIMP~\cite{fey2020himp}
+prosleđuje poruke i na ,,junction tree'' stablu molekula, u kome su prstenovi čvorovi, i smanjuje
+grešku GIN-a sa osobinama veza za 40--60\,\%. Algebarska osnova ovih modela su matrice incidencije i Hodge-ovi
+Laplasijani na grafovima~\cite{lim2020hodge}, koji uopštavaju klasični Laplasijan grafa korišćen u
+GCN-u~\cite{kipf2017gcn}.
+
+\textbf{Cilj rada} je da se pod kontrolisanim uslovima proveri da li ćelijsko prosleđivanje poruka
+donosi poboljšanje u odnosu na standardne GNN-ove i koliko to košta. Konkretna pitanja su:
+\begin{enumerate}
+  \item Da li ćelijska mreža (CINLite) postiže manju grešku na skupu ZINC, odnosno veću tačnost na
+        skupu MUTAG, od mreža GCN i GIN sa \emph{istim brojem parametara}?
+  \item Da li poboljšanje dolazi od prstenova (2-ćelija) ili samo od eksplicitnog ažuriranja
+        reprezentacija veza? Ovo se proverava ablacijom bez 2-ćelija.
+  \item Kolika je računska cena (vreme po epohi, memorija) ćelijskog modela?
+\end{enumerate}
+
+Rad je organizovan na sledeći način. U poglavlju~\ref{sec:metod} opisani su skupovi podataka,
+postupak podizanja grafa u ćelijski kompleks, operatori $\mathbf{B}_1$, $\mathbf{B}_2$,
+$\mathbf{L}_k$, arhitekture modela i protokol evaluacije. U poglavlju~\ref{sec:rezultati} prikazani su
+rezultati, koji se u poglavlju~\ref{sec:diskusija} porede sa literaturom. Poglavlje~\ref{sec:zakljucak}
+daje zaključke i pravce daljeg rada, a Prilog~A opisuje programski kod.
+
+% =====================================================================
+\section{METODOLOGIJA RADA}
+\label{sec:metod}
+
+\subsection{Grafovske neuronske mreže i prosleđivanje poruka}
+Graf $G=(V,E)$ sa $n$ čvorova opisuje se matricom susedstva $\mathbf{A}\in\{0,1\}^{n\times n}$,
+dijagonalnom matricom stepena $\mathbf{D}=\mathrm{diag}(\mathbf{A}\mathbf{1})$ i matricom osobina
+$\mathbf{X}\in\mathbb{R}^{n\times F}$, čija je $i$-ta vrsta opis $i$-tog čvora (kod molekula je to tip
+atoma). Zadatak je predvideti jednu vrednost za ceo graf: realan broj (regresija) ili klasu.
+Ulaz zato nije vektor fiksne dužine, a broj čvorova i njihov redosled su proizvoljni. Model mora da
+bude \emph{invarijantan na permutaciju čvorova}, jer prenumerisanje atoma ne menja molekul.
+
+Grafovska neuronska mreža rešava ovo tako što svaki čvor iterativno ažurira svoj vektor stanja
+$h_v\in\mathbb{R}^d$ na osnovu stanja suseda (prosleđivanje poruka):
+\begin{equation}
+  h_v^{(l+1)}=\phi\Big(h_v^{(l)},\ \sum_{u\in N(v)}\psi\big(h_u^{(l)},e_{uv}\big)\Big),
+  \qquad
+  \hat y=\rho\Big(\sum_{v\in V}h_v^{(L)}\Big),
+  \label{eq:mp}
+\end{equation}
+gde su $\phi,\psi,\rho$ male neuronske mreže (MLP) čiji se parametri dele između svih čvorova, kao
+što konvoluciona mreža deli filter između piksela. Posle $L$ slojeva stanje čvora zavisi od njegove
+okoline poluprečnika $L$. Sabiranje po čvorovima na kraju (\emph{readout}, \emph{pooling}) daje
+reprezentaciju celog grafa nezavisnu od numeracije.
+
+\textbf{Veza sa teorijom upravljanja.} Linearni, nenaučeni specijalni slučaj jednačine~\eqref{eq:mp}
+je dobro poznata dinamika konsenzusa~\cite{olfatisaber2004consensus}
+$\dot{\mathbf{x}}=-\mathbf{L}_0\mathbf{x}$, gde je $\mathbf{L}_0=\mathbf{D}-\mathbf{A}$ Laplasijan
+grafa. Njena Ojlerova diskretizacija $\mathbf{x}^{(l+1)}=(\mathbf{I}-\tau\mathbf{L}_0)\mathbf{x}^{(l)}$
+je upravo jedan ,,sloj'' difuzije po grafu. Svaka sopstvena komponenta matrice $\mathbf{L}_0$ sa
+sopstvenom vrednošću $\lambda$ množi se faktorom $1-\tau\lambda$: konstantna komponenta ostaje ista,
+a komponente koje se brzo menjaju od čvora do čvora slabe, što je niskopropusno filtriranje na grafu.
+
+GCN~\cite{kipf2017gcn} je ovakav korak: njegov operator
+$\tilde{\mathbf{D}}^{-1/2}\tilde{\mathbf{A}}\tilde{\mathbf{D}}^{-1/2}$ jednak je
+$\mathbf{I}-\tilde{\mathbf{L}}$, gde je $\tilde{\mathbf{L}}$ normalizovani Laplasijan grafa sa
+dodatim petljama, a zatim sledi naučena linearna transformacija i nelinearnost. Zato se GCN ponaša kao
+niskopropusni filtar~\cite{li2018deeper,nt2019lowpass}, a posle mnogo slojeva se informacija o pojedinačnim čvorovima gubi (\emph{over-smoothing}), slično
+konsenzusu. Za GCN sa ReLU aktivacijom je to formalno pokazano~\cite{oono2020asymptotics}: ako su
+težine dovoljno male (proizvod $s\lambda<1$ najveće singularne vrednosti težina i spektralnog faktora
+grafa), izlaz eksponencijalno brzo prilazi potprostoru koji nosi samo informaciju o povezanim
+komponentama i stepenima čvorova. Taj dokaz ne obuhvata readout, pa se ne primenjuje direktno na
+regresiju na nivou grafa kao u ovom radu. Analogija je tačna samo za linearni slučaj, a na GIN se
+ne odnosi: njegov operator $(1+\epsilon)\mathbf{I}+\mathbf{A}$ sabira umesto da usrednjava, pa
+pojačava umesto da izglađuje. Ova veza je ovde samo kontekst, a ne rezultat rada: modeli imaju 3 sloja
+i uticaj dubine nije ispitivan.
+
+\textbf{Ograničenje izražajnosti.} Pošto čvor vidi samo multiskup stanja suseda, mreža oblika
+\eqref{eq:mp} ne može da razlikuje dva grafa koje ne razlikuje ni Weisfeiler--Lehman (1-WL) test
+bojenja čvorova~\cite{xu2019gin}. Najjednostavniji primer su šestougao i dva disjunktna trougla
+(slika~\ref{fig:wl}). Ako su svi atomi istog tipa, u oba grafa svaki čvor ima tačno dva suseda
+istog tipa, pa svi čvorovi u svakom sloju dobijaju istu poruku i oba grafa dobijaju isti izlaz.
+Za hemiju je ovo ozbiljno ograničenje, jer se šestočlani i tročlani prstenovi ponašaju potpuno
+različito. Ćelijski kompleks rešava problem direktno: šestougao dobija jednu 2-ćeliju sa šest veza,
+a dva trougla dve 2-ćelije sa po tri veze, pa se grafovi razlikuju već posle prvog sloja.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[scale=0.85, every node/.style={circle, fill=black, inner sep=1.6pt}]
+    \foreach \i in {0,...,5} { \coordinate (h\i) at ({60*\i}:1); }
+    \fill[teal!25] (h0)--(h1)--(h2)--(h3)--(h4)--(h5)--cycle;
+    \draw[thick] (h0)--(h1)--(h2)--(h3)--(h4)--(h5)--cycle;
+    \foreach \i in {0,...,5} { \node at (h\i) {}; }
+    \begin{scope}[xshift=3.5cm]
+      \foreach \i in {0,1,2} { \coordinate (t\i) at ({120*\i+90}:0.75); }
+      \fill[orange!30] (t0)--(t1)--(t2)--cycle;
+      \draw[thick] (t0)--(t1)--(t2)--cycle;
+      \foreach \i in {0,1,2} { \node at (t\i) {}; }
+    \end{scope}
+    \begin{scope}[xshift=5.5cm]
+      \foreach \i in {0,1,2} { \coordinate (s\i) at ({120*\i+90}:0.75); }
+      \fill[orange!30] (s0)--(s1)--(s2)--cycle;
+      \draw[thick] (s0)--(s1)--(s2)--cycle;
+      \foreach \i in {0,1,2} { \node at (s\i) {}; }
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Šestougao (levo) i dva trougla (desno): 1-WL test i standardne GNN mreže ih ne
+  razlikuju, jer svaki čvor u oba grafa ima po dva suseda. Posle podizanja u ćelijski kompleks
+  (obojene 2-ćelije) razlikuju se po broju i veličini prstenova.}
+  \label{fig:wl}
+\end{figure}
+
+\subsection{Skupovi podataka}
+\textbf{ZINC} (podskup od 12\,000 molekula)~\cite{dwivedi2020benchmarking} je izvučen iz
+istoimene baze komercijalno dostupnih jedinjenja. Cilj regresije je ,,ograničena rastvorljivost''
+(engl.\ \emph{constrained solubility}): logaritam odnosa rastvorljivosti molekula u oktanolu i u vodi
+(logP), umanjen za ocenu teškoće sinteze (SA) i za broj ,,dugih'' prstenova (u uobičajenoj definiciji,
+onih sa više od šest atoma)~\cite{dwivedi2020benchmarking}. Cilj je dakle
+izračunljiv iz strukture molekula, a prstenovi ulaze u njega i direktno. Atomi su opisani jednim od
+28 tipova (C, N, O, F, \dots\ sa nabojem), a veze jednim od 4 tipa (bez veze, jednostruka, dvostruka,
+trostruka). Korišćena je standardna podela na 10\,000 molekula za trening, 1\,000 za validaciju i
+1\,000 za test.
+
+\textbf{MUTAG}~\cite{xu2019gin} sadrži 188 nitro-aromatičnih jedinjenja (molekuli sa aromatičnim
+prstenovima, npr.\ benzenovim, i nitro grupom $\mathrm{NO_2}$). Svako je označeno prema tome da li
+izaziva mutacije kod bakterije \emph{Salmonella typhimurium} (125 pozitivnih, 63 negativna). Atomi
+su opisani \emph{one-hot} vektorom dužine 7 (C, N, O, F, I, Cl, Br), a veze vektorom dužine 4
+(aromatična, jednostruka, dvostruka, trostruka). Skup je mali, pa je ocena tačnosti nesigurna
+i služi pre svega za brzu proveru.
+
+Oba skupa su preuzeta preko biblioteke PyTorch Geometric~\cite{fey2019pyg}.
+
+\subsection{Podizanje grafa u ćelijski kompleks}
+Neka je $G=(V,E)$ molekulski graf sa $n_0=|V|$ atoma. PyTorch Geometric čuva svaku neusmerenu vezu
+dva puta, kao $(u,v)$ i $(v,u)$. Zato se grane najpre svode na kanonske parove $(u,v)$, $u<v$, čime se
+dobija $n_1=|E|$ 1-ćelija. Svakoj grani se dodeljuje orijentacija $u\to v$. Zatim se pronalaze svi
+\emph{indukovani} (bez tetive) ciklusi dužine $3\le L\le 6$ i svaki od njih postaje 2-ćelija, kao
+na slici~\ref{fig:lifting}. Indukovani ciklusi odgovaraju hemijskim prstenovima. Funkcija
+\texttt{cycle\_basis} nije korišćena jer zavisi od numeracije čvorova i može da vrati ciklus koji
+nije prsten (npr.\ obod naftalena).
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[scale=0.9, every node/.style={circle, fill=black, inner sep=1.6pt}]
+    % dva sestougla koja dele granu (naftalen)
+    \foreach \i in {0,...,5} { \coordinate (a\i) at ({60*\i+30}:1); }
+    \foreach \i in {0,...,5} { \coordinate (b\i) at ($({60*\i+30}:1)+(1.732,0)$); }
+    \fill[teal!25] (a0)--(a1)--(a2)--(a3)--(a4)--(a5)--cycle;
+    \fill[orange!30] (b0)--(b1)--(b2)--(b3)--(b4)--(b5)--cycle;
+    \draw[thick] (a0)--(a1)--(a2)--(a3)--(a4)--(a5)--cycle;
+    \draw[thick] (b0)--(b1)--(b2)--(b3)--(b4)--(b5)--cycle;
+    \foreach \i in {0,...,5} { \node at (a\i) {}; \node at (b\i) {}; }
+    \node[draw=none, fill=none] at (0,0) {$c_1$};
+    \node[draw=none, fill=none] at (1.732,0) {$c_2$};
+  \end{tikzpicture}
+  \caption{Podizanje skeleta naftalena u ćelijski kompleks: 10 atoma (0-ćelije), 11 veza (1-ćelije)
+  i dva šestočlana prstena $c_1, c_2$ (2-ćelije) koji dele jednu vezu.}
+  \label{fig:lifting}
+\end{figure}
+
+\subsection{Matrice incidencije i Hodge-ovi Laplasijani}
+Struktura kompleksa je opisana označenim matricama incidencije~\cite{lim2020hodge}:
+\begin{equation}
+  (\mathbf{B}_1)_{v,e}=\begin{cases}-1, & v \text{ je početak grane } e\\ +1, & v \text{ je kraj grane } e\\ 0, & \text{inače}\end{cases},
+  \qquad
+  (\mathbf{B}_2)_{e,c}=\begin{cases}+1, & e\in\partial c,\ \text{orijentacije se slažu}\\ -1, & e\in\partial c,\ \text{suprotne orijentacije}\\ 0, & \text{inače}\end{cases},
+\end{equation}
+gde je $\mathbf{B}_1\in\mathbb{R}^{n_0\times n_1}$ i $\mathbf{B}_2\in\mathbb{R}^{n_1\times n_2}$.
+Matrica $\mathbf{B}_1^\top$ je diskretni gradijent, $(\mathbf{B}_1^\top f)(u,v)=f(v)-f(u)$, a
+$\mathbf{B}_2^\top$ diskretni rotor. Osnovna osobina ,,granica granice je prazna'' glasi
+\begin{equation}
+  \mathbf{B}_1\mathbf{B}_2=\mathbf{0}
+  \label{eq:bb}
+\end{equation}
+i proverava se za svaki molekul tokom predobrade.
+
+\textbf{Električna analogija.} Ako se molekul posmatra kao električno kolo u kome su veze grane, a
+atomi čvorovi, $\mathbf{B}_1$ je upravo matrica incidencije iz teorije kola. Prvi Kirhofov zakon za
+vektor struja grana $\mathbf{i}\in\mathbb{R}^{n_1}$ glasi $\mathbf{B}_1\mathbf{i}=\mathbf{0}$, a
+napon grane je razlika potencijala čvorova, $\mathbf{u}=\mathbf{B}_1^\top\bm{\varphi}$. Kolona
+matrice $\mathbf{B}_2$ je jedna \emph{konturna struja} koja obilazi prsten. Jednačina
+\eqref{eq:bb} kaže da svaka kombinacija konturnih struja $\mathbf{i}=\mathbf{B}_2\mathbf{j}$
+automatski zadovoljava prvi Kirhofov zakon, što je poznata osnova metode konturnih struja.
+Simetrično, $\mathbf{B}_2^\top\mathbf{B}_1^\top\bm{\varphi}=\mathbf{0}$ je drugi Kirhofov zakon:
+zbir napona po zatvorenoj konturi jednak je nuli.
+
+Hodge-ovi Laplasijani su
+\begin{equation}
+  \mathbf{L}_0=\mathbf{B}_1\mathbf{B}_1^\top,\qquad
+  \mathbf{L}_1=\mathbf{B}_1^\top\mathbf{B}_1+\mathbf{B}_2\mathbf{B}_2^\top,\qquad
+  \mathbf{L}_2=\mathbf{B}_2^\top\mathbf{B}_2 .
+\end{equation}
+$\mathbf{L}_0=\mathbf{D}-\mathbf{A}$ je klasični Laplasijan grafa, a dimenzija jezgra matrice
+$\mathbf{L}_k$ jednaka je $k$-tom Betijevom broju $\beta_k$: $\beta_0$ je broj povezanih komponenti,
+a $\beta_1$ broj nezatvorenih ciklusa. Intuitivno, za tok po granama $\mathbf{f}$ kvadratna forma
+$\mathbf{f}^\top\mathbf{L}_1\mathbf{f}=\|\mathbf{B}_1\mathbf{f}\|^2+\|\mathbf{B}_2^\top\mathbf{f}\|^2$
+meri koliko tok ,,curi'' u čvorovima (divergencija) i koliko ,,kruži'' oko prstenova (rotor). Tok
+koji nema ni jedno ni drugo (harmonijski tok) postoji samo oko ciklusa koji nije popunjen 2-ćelijom.
+Ove osobine su proverene jediničnim testovima.
+Podrazumevani model u porukama \emph{ne} koristi $\mathbf{L}_k$; oni su ovde teorijska podloga i
+provera ispravnosti operatora. Za prosleđivanje poruka koriste se neoznačene matrice
+$|\mathbf{B}_1|$ i $|\mathbf{B}_2|$ i iz njih izvedene matrice susedstva ,,odozgo'':
+$\mathbf{A}_0=|\mathbf{B}_1||\mathbf{B}_1|^\top-\mathrm{diag}(\cdot)$ (atomi povezani vezom) i
+$\mathbf{A}_1=|\mathbf{B}_2||\mathbf{B}_2|^\top-\mathrm{diag}(\cdot)$ (veze u istom prstenu).
+Svi operatori se računaju jednom, čuvaju u retkom (COO) formatu i keširaju na disku. Prilikom
+formiranja mini-batch-a spajaju se u blok-dijagonalne retke matrice, pa poruke ne mogu da pređu iz
+jednog molekula u drugi.
+
+\subsection{Modeli}
+Svi modeli imaju 3 sloja, 2-slojni MLP na izlazu i sabirajući (\emph{sum}) pooling.
+\begin{itemize}
+  \item \textbf{GCN}~\cite{kipf2017gcn}:
+        $\mathbf{H}^{(l+1)}=\mathrm{ReLU}\big(\mathrm{BN}(\tilde{\mathbf{D}}^{-1/2}\tilde{\mathbf{A}}\tilde{\mathbf{D}}^{-1/2}\mathbf{H}^{(l)}\mathbf{W}^{(l)})\big)$.
+        Ne koristi osobine veza.
+  \item \textbf{GIN} (varijanta GINE sa osobinama veza)~\cite{xu2019gin}:
+        $h_v'=\mathrm{MLP}\big((1+\epsilon)h_v+\sum_{u\in N(v)}\mathrm{ReLU}(h_u+e_{uv})\big)$.
+  \item \textbf{CINLite} (ovaj rad, po uzoru na CIN~\cite{bodnar2021cwn}). U svakom sloju se
+        ažuriraju sve tri vrste ćelija, a svaki član je proizvod retke i guste matrice:
+        \begin{align}
+          \mathbf{H}_0' &= \mathrm{MLP}_0\big((1+\epsilon_0)\mathbf{H}_0+\mathbf{A}_0\mathbf{H}_0+|\mathbf{B}_1|\mathbf{H}_1\big),\\
+          \mathbf{H}_1' &= \mathrm{MLP}_1\big((1+\epsilon_1)\mathbf{H}_1+|\mathbf{B}_1|^\top\mathbf{H}_0+\mathbf{A}_1\mathbf{H}_1+|\mathbf{B}_2|\mathbf{H}_2\big),\\
+          \mathbf{H}_2' &= \mathrm{MLP}_2\big((1+\epsilon_2)\mathbf{H}_2+|\mathbf{B}_2|^\top\mathbf{H}_1\big).
+        \end{align}
+        Početne reprezentacije su: $\mathbf{H}_0$ je ugrađivanje tipa atoma,
+        $\mathbf{H}_1$ je ugrađivanje tipa veze $+\,|\mathbf{B}_1|^\top\mathbf{H}_0$, a $\mathbf{H}_2$ je
+        srednja vrednost reprezentacija veza prstena plus ugrađivanje veličine prstena. Na izlazu se
+        svaka dimenzija ćelija sabira posebno (molekul bez prstenova dobija nulti vektor), rezultati
+        se spajaju i propuštaju kroz MLP.
+
+        Intuitivno, atom dobija poruke od susednih atoma ($\mathbf{A}_0$) i od svojih veza
+        ($|\mathbf{B}_1|$). Veza ,,zna'' svoja dva atoma, druge veze istog prstena ($\mathbf{A}_1$) i
+        prstenove kojima pripada ($|\mathbf{B}_2|$). Prsten sabira sve svoje veze. Prsten tako služi
+        kao prečica. Njegova početna reprezentacija već sadrži sve atome prstena, pa informacija
+        stiže na suprotnu stranu prstena za dva sloja (prsten $\to$ veza, pa veza $\to$ atom),
+        bez obzira na veličinu prstena. Standardnoj GNN treba onoliko slojeva koliko je rastojanje,
+        tj.\ tri za šestočlani prsten~\cite{bodnar2021cwn}.
+        Parametar $\epsilon_k$ se uči i određuje koliki je udeo sopstvenog stanja ćelije u odnosu na
+        poruke, kao u GIN-u.
+  \item \textbf{CINLite bez 2-ćelija} (ablacija): isti model bez $\mathbf{H}_2$, $\mathbf{A}_1$ i
+        $|\mathbf{B}_2|$.
+\end{itemize}
+CINLite je pojednostavljena varijanta modela CIN~\cite{bodnar2021cwn}, a ne njegova reprodukcija.
+Razlike su navedene u tabeli~\ref{tab:cin} (izvor za CIN je jednačina (4) u dodatku E.3 rada
+\cite{bodnar2021cwn}). Pojednostavljenja potiču iz zadate specifikacije: retko množenje matrica i
+lagani MLP-ovi. Poruka koja uz stanje suseda nosi i stanje zajedničke ćelije ne može se napisati kao
+običan proizvod retke matrice i matrice stanja, jer traži nabrajanje trojki (ćelija, sused, zajednička
+ćelija). Koliko od razlike u grešci prema CIN-small potiče od ovih razlika nije ispitano.
+
+\begin{table}[ht]
+  \centering
+  \caption{Razlike između modela CIN~\cite{bodnar2021cwn} i CINLite (ovaj rad).}
+  \label{tab:cin}
+  \small
+  \renewcommand{\arraystretch}{1.1}
+  \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+  \begin{tabular}{L{3.2cm}L{5.5cm}L{5.5cm}}
+    \toprule
+    & CIN & CINLite\\\addlinespace[4pt]
+    \midrule
+    poruke od viših ćelija (prsten $\to$ veza, veza $\to$ atom) &
+      ne koristi ih (mogu se izostaviti po Teoremi 7 iz~\cite{bodnar2021cwn}) &
+      koristi ih ($|\mathbf{B}_1|\mathbf{H}_1$, $|\mathbf{B}_2|\mathbf{H}_2$), kako zahteva specifikacija\\\addlinespace[4pt]
+    poruke od suseda istog reda &
+      uz stanje suseda nose i stanje zajedničke više ćelije, kroz $\mathrm{MLP}_M(h_\tau\,\|\,h_\delta)$ &
+      zbir stanja suseda ($\mathbf{A}_0\mathbf{H}_0$, $\mathbf{A}_1\mathbf{H}_1$)\\\addlinespace[4pt]
+    ažuriranje ćelije &
+      dva odvojena 2-slojna MLP-a (granica i susedi), spajanje i još jedan MLP &
+      jedan MLP po dimenziji nad zbirom svih poruka\\\addlinespace[4pt]
+    readout &
+      poseban MLP za svaku dimenziju, pa zbir &
+      pooling po dimenziji, spajanje i jedan MLP\\\addlinespace[4pt]
+    početna stanja &
+      atomi i veze: ugrađivanja tipa; prsten: zbir ugrađivanja njegovih atoma &
+      atomi: ugrađivanje tipa; veze: ugrađivanje tipa $+\,|\mathbf{B}_1|^\top\mathbf{H}_0$;
+      prsten: srednja vrednost stanja veza plus ugrađivanje veličine\\\addlinespace[4pt]
+    najveći prsten (ZINC) & 18 & 6\\\addlinespace[4pt]
+    slojevi i širina & CIN-small: 2 sloja, širina 48 (oko 100\,000 parametara) & 3 sloja, širina 67\\\addlinespace[4pt]
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Širina skrivenog sloja svakog modela bira se binarnom pretragom tako da ukupan broj parametara
+bude što bliži $100\,000$ (tabela~\ref{tab:params}). Sva odstupanja su manja od 1\,\%, što je unutar
+zadate granice od $\pm10$\,\%.
+
+\begin{table}[ht]
+  \centering
+  \caption{Širina skrivenog sloja $d$ i broj parametara pri budžetu od 100\,000 parametara.}
+  \label{tab:params}
+  \begin{tabular}{lrrrr}
+    \toprule
+    & \multicolumn{2}{c}{ZINC} & \multicolumn{2}{c}{MUTAG}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Model & $d$ & parametri & $d$ & parametri\\
+    \midrule
+    GCN & 153 & 99\,604 & 156 & 100\,309\\
+    GIN (GINE) & 115 & 99\,479 & 116 & 99\,184\\
+    CINLite & 67 & 100\,644 & 67 & 99\,371\\
+    CINLite bez 2-ćelija & 82 & 99\,886 & 83 & 100\,689\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Protokol treniranja i evaluacije}
+Hiperparametri su zajednički za sve modele i nisu posebno podešavani (tabela~\ref{tab:hyper}).
+Fer poređenje se postiže istim budžetom parametara, istim podelama podataka i \emph{istim}
+mini-batch-evima za sve modele, a ne pretragom hiperparametara po modelu.
+
+\begin{table}[ht]
+  \centering
+  \caption{Hiperparametri treniranja (isti za sva četiri modela).}
+  \label{tab:hyper}
+  \small
+  \begin{tabular}{lll}
+    \toprule
+    & ZINC & MUTAG\\
+    \midrule
+    funkcija gubitka & L1 (MAE) & binarna unakrsna entropija\\
+    optimizator, početni korak & Adam, $10^{-3}$ & Adam, $10^{-2}$\\
+    promena koraka & $\times0{,}5$ ako val.\ MAE stagnira 10 epoha & $\times0{,}5$ svakih 50 epoha\\
+    zaustavljanje & korak $<10^{-5}$ ili 200 epoha & 100 epoha\\
+    veličina batch-a & 128 & 32\\
+    dropout (pre izlaznog sloja) & 0 & 0,5\\
+    broj slojeva / pooling & 3 / zbir & 3 / zbir\\
+    izbor modela & epoha sa najmanjim val.\ MAE & poslednja epoha\\
+    ponavljanja & 3 inicijalizacije (semena 0, 1 i 2) & 10 podskupova (seme 42)\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{ZINC}: korišćena je predefinisana podela i raspored koraka učenja iz
+benchmarka~\cite{dwivedi2020benchmarking} (početni korak $10^{-3}$, faktor $0{,}5$, strpljenje 10
+epoha, zaustavljanje ispod $10^{-5}$), osim što je broj epoha ograničen na 200. Prijavljuje se test
+MAE u epohi sa najmanjim
+validacionim MAE. Test skup se ne koristi ni za kakve odluke. Zbog vremena treniranja na procesoru
+izvršene su samo tri inicijalizacije po modelu. Navodi se srednja vrednost $\pm$ standardna
+devijacija (populaciona), pa razlike od nekoliko stotih delova MAE treba tumačiti oprezno.
+
+\textbf{MUTAG}: stratifikovana unakrsna validacija sa 10 podskupova (svaki podskup ima isti odnos
+klasa kao ceo skup). Prijavljuju se tačnost i ROC-AUC \emph{poslednje} epohe. Protokol
+iz~\cite{xu2019gin}, koji bira epohu sa najboljom prosečnom test tačnošću, posredno koristi test skup
+za izbor modela. Zato je optimističan i navodi se samo radi poređenja sa literaturom.
+
+\textbf{Metrike.} Za $n$ test primera sa ciljem $y_i$ i predviđanjem $\hat y_i$:
+\begin{equation}
+  \mathrm{MAE}=\frac1n\sum_{i=1}^n|y_i-\hat y_i|,\qquad
+  \text{tačnost}=\frac1n\sum_{i=1}^n\mathbb{I}\big[\mathbb{I}[s_i>0]=y_i\big],
+\end{equation}
+gde je $s_i$ izlaz mreže pre sigmoide. ROC-AUC je površina ispod ROC krive i jednaka je
+verovatnoći da slučajno izabran pozitivan primer dobije veći izlaz $s_i$ od slučajno izabranog
+negativnog. Za razliku od tačnosti, ne zavisi od praga odlučivanja.
+
+\textbf{Računska cena}: broj parametara, vreme forward+backward prolaza i koraka optimizatora po
+epohi (bez učitavanja i spajanja podataka, što je isto za sve modele) i najveća zauzeta memorija
+procesa. Svaki model se trenira u posebnom procesu, pa se memorija ne meša između modela.
+
+\subsection{Softver i hardver}
+Implementacija je u jeziku Python 3.12 sa bibliotekama PyTorch 2.15, PyTorch Geometric
+2.8, SciPy 1.18 i NetworkX 3.7. Eksperimenti su izvršeni na računaru sa procesorom
+Intel Core i5-8250U (4 jezgra, 1,6\,GHz) i 16\,GB memorije, bez grafičke kartice.
+
+% =====================================================================
+\section{REZULTATI}
+\label{sec:rezultati}
+
+\subsection{Statistika ćelijskih kompleksa}
+Tabela~\ref{tab:lifting} prikazuje prosečan broj ćelija po molekulu posle podizanja. Uslov
+\eqref{eq:bb} je zadovoljen za svih 12\,188 molekula. Skoro svi molekuli sadrže bar jedan prsten, a
+u oba skupa preovlađuju petočlani i šestočlani prstenovi.
+
+\begin{table}[ht]
+  \centering
+  \caption{Prosečan broj 0-, 1- i 2-ćelija po molekulu, udeo molekula bez prstenova i
+  raspodela veličina prstenova ($L\le6$).}
+  \label{tab:lifting}
+  \begin{tabular}{lrrrrl}
+    \toprule
+    Skup & $\bar n_0$ & $\bar n_1$ & $\bar n_2$ & bez prstenova & prstenovi $L=3/4/5/6$\\
+    \midrule
+    ZINC (trening) & 23,17 & 24,93 & 2,74 & 0,63\,\% & 629 / 166 / 8\,519 / 18\,052\\
+    ZINC (validacija) & 23,08 & 24,85 & 2,74 & 0,30\,\% & 82 / 9 / 867 / 1\,786\\
+    ZINC (test) & 23,12 & 24,86 & 2,71 & 1,10\,\% & 58 / 17 / 835 / 1\,799\\
+    MUTAG & 17,93 & 19,79 & 2,86 & 0\,\% & 0 / 0 / 68 / 470\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Rezultati na skupu MUTAG}
+\begin{table}[ht]
+  \centering
+  \caption{MUTAG: tačnost i ROC-AUC poslednje epohe (srednja vrednost $\pm$ standardna devijacija
+  kroz 10 podskupova) i tačnost po protokolu iz~\cite{xu2019gin}.}
+  \label{tab:mutag}
+  \begin{tabular}{lccc}
+    \toprule
+    Model & tačnost [\%] & ROC-AUC & tačnost, protokol~\cite{xu2019gin} [\%]\\
+    \midrule
+    GCN & $71{,}2\pm7{,}3$ & $0{,}827\pm0{,}082$ & 77,1\\
+    GIN (GINE) & $84{,}6\pm6{,}8$ & $0{,}920\pm0{,}036$ & 88,8\\
+    CINLite & $\mathbf{88{,}8\pm5{,}5}$ & $\mathbf{0{,}954\pm0{,}027}$ & \textbf{90,4}\\
+    CINLite bez 2-ćelija & $82{,}4\pm11{,}1$ & $0{,}938\pm0{,}048$ & 88,8\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \slikaakopostoji{mutag_curves.pdf}{0.8\textwidth}
+  \caption{MUTAG: prosečna test tačnost kroz 10 podskupova u zavisnosti od epohe.}
+  \label{fig:mutag}
+\end{figure}
+
+\subsection{Rezultati na skupu ZINC}
+\begin{table}[ht]
+  \centering
+  \caption{ZINC: test i validacioni MAE (manje je bolje) za tri inicijalizacije (semena 0, 1 i 2).}
+  \label{tab:zinc}
+  \small
+  \begin{tabular}{lccccc}
+    \toprule
+    & \multicolumn{3}{c}{test MAE po semenu} & & \\
+    \cmidrule(lr){2-4}
+    Model & 0 & 1 & 2 & test MAE & validacioni MAE\\
+    \midrule
+    GCN & 0,455 & 0,448 & 0,456 & $0{,}453\pm0{,}004$ & $0{,}441\pm0{,}008$\\
+    GIN (GINE) & 0,290 & 0,255 & 0,268 & $0{,}271\pm0{,}015$ & $0{,}272\pm0{,}011$\\
+    CINLite & 0,140 & 0,143 & 0,132 & $\mathbf{0{,}138\pm0{,}005}$ & $\mathbf{0{,}146\pm0{,}007}$\\
+    CINLite bez 2-ćelija & 0,298 & 0,295 & 0,313 & $0{,}302\pm0{,}008$ & $0{,}294\pm0{,}008$\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+CINLite ima najmanju grešku i na validacionom i na test skupu, u sve tri inicijalizacije
+(slika~\ref{fig:zinc}). Većina treniranja zaustavljena je kriterijumom najmanjeg koraka učenja, a
+broj epoha je od 99 do 200. CINLite je u sva tri slučaja dostigao granicu od 200 epoha (kao i GCN sa
+semenom 1), pa je moguće da bi dužim treniranjem greška bila još nešto manja.
+
+\begin{figure}[ht]
+  \centering
+  \slikaakopostoji{zinc_curves.pdf}{0.8\textwidth}
+  \caption{ZINC: validacioni MAE u zavisnosti od epohe (logaritamska skala). Puna linija je
+  seme 0, a tanje i bleđe linije su semena 1 i 2.}
+  \label{fig:zinc}
+\end{figure}
+
+\subsection{Računska cena}
+\begin{table}[ht]
+  \centering
+  \caption{Računska cena na skupu ZINC: vreme forward+backward prolaza po epohi treninga,
+  ukupno vreme epohe i najveća zauzeta memorija procesa (srednje vrednosti tri treniranja).}
+  \label{tab:cost}
+  \begin{tabular}{lccc}
+    \toprule
+    Model & računanje [s/epoha] & ukupno [s/epoha] & memorija [MB]\\
+    \midrule
+    GCN & 3,32 & 7,50 & 1\,007\\
+    GIN (GINE) & 4,30 & 8,87 & 1\,007\\
+    CINLite & 7,41 & 11,94 & 1\,007\\
+    CINLite bez 2-ćelija & 6,59 & 11,25 & 1\,007\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \slikaakopostoji{zinc_tradeoff.pdf}{\textwidth}
+  \caption{ZINC: test MAE u odnosu na broj parametara (levo) i na vreme računanja po epohi (desno).
+  Vertikalne crte su standardna devijacija za tri inicijalizacije. Brojevi parametara se razlikuju
+  za oko 1\,\%; uska skala leve ose vizuelno uvećava te razlike.}
+  \label{fig:tradeoff}
+\end{figure}
+
+% =====================================================================
+\section{DISKUSIJA}
+\label{sec:diskusija}
+
+\subsection{Poređenje modela}
+Na skupu ZINC modeli se jasno razdvajaju. GCN je najslabiji, što je očekivano: ne koristi tip veze,
+a normalizovano usrednjavanje suseda slabije razlikuje njihov broj. GIN, koji sabira poruke i
+koristi tip veze, ima oko 40\,\% manju grešku. CINLite pri istom broju parametara grešku smanjuje
+još otprilike upola, iako mu je skriveni sloj znatno uži ($d=67$ naspram $d=115$).
+
+\subsection{Ablacija: doprinos 2-ćelija}
+Kada se uklone 2-ćelije, greška na ZINC-u raste sa $0{,}138$ na $0{,}302$, više nego dvostruko, i
+to u sve tri inicijalizacije. Model bez 2-ćelija pri tom nije bolji od GIN-a, već je u sve tri
+inicijalizacije nešto lošiji (za $0{,}008$ do $0{,}045$). Jedan deo te razlike može poticati od
+treniranja: sa semenom 2 model bez 2-ćelija zaustavljen je već posle 99 epoha. Samo eksplicitno
+ažuriranje reprezentacija veza ovde, dakle, nije donelo poboljšanje, a ceo dobitak dolazi od onoga
+što uvode prstenovi: stanja prstena, poruka između prstena i veza, i susedstva $\mathbf{A}_1$ među
+vezama istog prstena. Ablacija uklanja sve to zajedno, pa ne govori koji je od tih elemenata
+najvažniji.
+
+Ovo se delimično razlikuje od rezultata iz~\cite{bodnar2021cwn}, gde i model bez prstenova (MAE
+$0{,}174$ pri oko 100\,000 parametara) ostaje bolji od GIN-a ($0{,}252$), a prstenovi grešku dalje
+spuštaju na $0{,}094$. Jedno moguće objašnjenje je drugačiji oblik poruka u CINLite-u, ali to nije
+ispitano.
+
+Treba imati u vidu i prirodu ciljne veličine: ona direktno zavisi od prstenaste strukture molekula,
+pa je ZINC povoljan za modele koji vide prstenove. Veličina dobitka se zato ne sme preneti na
+proizvoljno svojstvo molekula.
+
+\subsection{Poređenje sa literaturom}
+\begin{table}[ht]
+  \centering
+  \caption{Ovaj rad (ZINC: srednja vrednost tri inicijalizacije) naspram vrednosti iz
+  literature~\cite{bodnar2021cwn} (srednja vrednost kroz 10 ponavljanja). Za MUTAG je upotrebljen
+  protokol iz~\cite{xu2019gin}.}
+  \label{tab:literatura}
+  \begin{tabular}{llcc}
+    \toprule
+    Skup, metrika & Model (ovaj rad / literatura) & ovaj rad & literatura\\
+    \midrule
+    ZINC, test MAE & GCN / GCN & $0{,}453$ & $0{,}469$\\
+    ZINC, test MAE & GINE / GIN sa tipom veze & $0{,}271$ & $0{,}252$\\
+    ZINC, test MAE & CINLite / CIN-small & $0{,}138$ & $0{,}094$\\
+    MUTAG, tačnost [\%] & GINE / GIN & $88{,}8$ & $89{,}4$\\
+    MUTAG, tačnost [\%] & CINLite / CIN & $90{,}4$ & $92{,}7$\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Vrednosti za GCN i GINE su blizu objavljenih, što govori da su podaci i protokol postavljeni
+ispravno, a slično važi i za MUTAG. Vanilla GCN sa 4 sloja i 103k parametara u
+benchmarku~\cite{dwivedi2020benchmarking} ima $0{,}459\pm0{,}006$ (srednja vrednost 4 inicijalizacije),
+što je takođe blizu. Najviše zaostaje CINLite u odnosu na CIN-small.
+Poznate razlike u postavci su:
+\begin{itemize}
+  \item CIN koristi prstenove do dužine 18. Ovde je $k=6$, pa 495 od 12\,000 molekula (4,1\,\%) ima
+        indukovani prsten koji se ne vidi kao 2-ćelija, iako ulazi u ciljnu veličinu kao kazneni član.
+  \item Korak učenja se ovde smanjuje posle 10 epoha stagnacije, kao u
+        benchmarku~\cite{dwivedi2020benchmarking} (u~\cite{bodnar2021cwn} posle 20),
+        a broj epoha je ograničen na 200.
+  \item CINLite ima drugačije poruke od CIN-a i 3 sloja, dok CIN-small ima 2 sloja
+        (tabela~\ref{tab:cin}).
+\end{itemize}
+Koliki je udeo svake od ovih razlika nije ispitano.
+
+\subsection{MUTAG}
+MUTAG ima samo 188 molekula, pa jedan molekul u test podskupu menja tačnost tog podskupa za oko 5
+procentnih poena. CINLite je najbolji i po tačnosti i po ROC-AUC, kao i na ZINC-u, ali je njegova
+prednost nad GIN-om manja od standardne devijacije i ne može se smatrati značajnom. Model bez
+2-ćelija ima nižu tačnost od GIN-a uz veliko rasipanje, a viši ROC-AUC ($0{,}938$ naspram
+$0{,}920$), pa ovaj skup ne daje jasan odgovor o doprinosu prstenova.
+
+\subsection{Računska cena}
+Pri istom broju parametara CINLite na ZINC-u računa $7{,}41$\,s po epohi, naspram $4{,}30$\,s za
+GINE ($1{,}7$ puta) i $3{,}32$\,s za GCN ($2{,}2$ puta). Ukupno vreme epohe, sa spajanjem
+batch-eva, veće je $1{,}3$ puta u odnosu na GINE. Razlog je veći broj ćelija (oko 51 po molekulu,
+naspram 23 atoma) i više poruka i MLP-ova po sloju. Model bez 2-ćelija je tek oko 11\,\% brži od
+punog ($6{,}59$\,s), što je očekivano jer prstenova ima malo ($2{,}74$ po molekulu). Najveći deo
+dodatne cene nosi posebno ažuriranje veza, koje samo po sebi nije donelo manju grešku. Vremena su
+merena na procesoru laptopa i među epohama variraju za približno 1\,s, pa su male razlike
+nepouzdane. Zauzeta memorija je praktično ista (oko 1\,GB), jer u njoj dominiraju biblioteke i
+učitani podaci, pa ovo merenje ne razlikuje modele.
+
+% =====================================================================
+\section{ZAKLJUČAK}
+\label{sec:zakljucak}
+Odgovori na pitanja iz Uvoda su sledeći.
+\begin{enumerate}
+  \item Pri oko 100\,000 parametara CINLite ima najmanju grešku na ZINC-u ($0{,}138$ naspram
+        $0{,}271$ za GINE i $0{,}453$ za GCN). Na MUTAG-u ima najveću tačnost, ali prednost nad
+        GIN-om nije značajna.
+  \item Poboljšanje na ZINC-u dolazi od 2-ćelija: bez njih greška nije manja od greške GIN-a.
+  \item Računanje po epohi traje oko $1{,}7$ puta duže nego kod GIN-a (cela epoha $1{,}3$ puta), uz
+        praktično istu memoriju procesa.
+\end{enumerate}
+Zaključci važe za uslove ovog rada: tri inicijalizacije na ZINC-u, bez podešavanja
+hiperparametara i sa prstenovima do šest atoma. Mogući pravci daljeg rada su više inicijalizacija,
+duži prstenovi ($k$ do 18), ablacija pojedinačnih delova koje uvode prstenovi, duže treniranje na
+grafičkoj kartici, upotreba Hodge-ove difuzije $\mathbf{L}_k\mathbf{H}_k$ kao dodatnog člana (za
+$k=0$ postoji opcija \texttt{--use\_L0}) i evaluacija na većim skupovima (ZINC-full, ogbg-molhiv).
+
+% =====================================================================
+\begin{thebibliography}{99}
+\addcontentsline{toc}{section}{LITERATURA}
+\bibitem{xu2019gin} K. Xu, W. Hu, J. Leskovec, and S. Jegelka, ``How powerful are graph neural
+  networks?,'' in \emph{Proc. Int. Conf. Learning Representations (ICLR)}, 2019. arXiv:1810.00826.
+\bibitem{bodnar2021mpsn} C. Bodnar, F. Frasca, Y. G. Wang, N. Otter, G. Montúfar, P. Liò, and
+  M. Bronstein, ``Weisfeiler and Lehman go topological: Message passing simplicial networks,'' in
+  \emph{Proc. Int. Conf. Machine Learning (ICML)}, 2021. arXiv:2103.03212.
+\bibitem{bodnar2021cwn} C. Bodnar, F. Frasca, N. Otter, Y. G. Wang, P. Liò, G. Montúfar, and
+  M. Bronstein, ``Weisfeiler and Lehman go cellular: CW networks,'' in \emph{Advances in Neural
+  Information Processing Systems (NeurIPS)}, 2021. arXiv:2106.12575.
+\bibitem{lim2020hodge} L.-H. Lim, ``Hodge Laplacians on graphs,'' \emph{SIAM Review}, vol. 62,
+  no. 3, pp. 685--715, 2020. arXiv:1507.05379.
+\bibitem{kipf2017gcn} T. N. Kipf and M. Welling, ``Semi-supervised classification with graph
+  convolutional networks,'' in \emph{Proc. Int. Conf. Learning Representations (ICLR)}, 2017.
+  arXiv:1609.02907.
+\bibitem{olfatisaber2004consensus} R. Olfati-Saber and R. M. Murray, ``Consensus problems in networks
+  of agents with switching topology and time-delays,'' \emph{IEEE Trans. Automatic Control}, vol. 49,
+  no. 9, pp. 1520--1533, 2004.
+\bibitem{li2018deeper} Q. Li, Z. Han, and X.-M. Wu, ``Deeper insights into graph convolutional
+  networks for semi-supervised learning,'' in \emph{Proc. AAAI Conf. Artificial Intelligence}, 2018.
+  arXiv:1801.07606.
+\bibitem{nt2019lowpass} H. NT and T. Maehara, ``Revisiting graph neural networks: All we have is
+  low-pass filters,'' arXiv:1905.09550, 2019.
+\bibitem{oono2020asymptotics} K. Oono and T. Suzuki, ``Graph neural networks exponentially lose
+  expressive power for node classification,'' in \emph{Proc. Int. Conf. Learning Representations
+  (ICLR)}, 2020. arXiv:1905.10947.
+\bibitem{dwivedi2020benchmarking} V. P. Dwivedi, C. K. Joshi, A. T. Luu, T. Laurent, Y. Bengio, and
+  X. Bresson, ``Benchmarking graph neural networks,'' arXiv:2003.00982, 2020.
+\bibitem{fey2020himp} M. Fey, J.-G. Yuen, and F. Weichert, ``Hierarchical inter-message passing
+  for learning on molecular graphs,'' in \emph{ICML Workshop on Graph Representation Learning and
+  Beyond (GRL+)}, 2020. arXiv:2006.12179.
+\bibitem{fey2019pyg} M. Fey and J. E. Lenssen, ``Fast graph representation learning with PyTorch
+  Geometric,'' in \emph{ICLR Workshop on Representation Learning on Graphs and Manifolds}, 2019.
+\end{thebibliography}
+
+% =====================================================================
+\clearpage
+\appendix
+\section*{PRILOG A}
+\addcontentsline{toc}{section}{PRILOG A}
+sloppy
+Programski kod se nalazi u direktorijumu projekta. Ovo su njegovi glavni delovi:
+\begin{itemize}
+  \item \texttt{src/lifting.py} -- deduplikacija grana, pronalaženje prstenova, matrice
+        $\mathbf{B}_1$, $\mathbf{B}_2$, $\mathbf{L}_0$, $\mathbf{L}_1$, $\mathbf{L}_2$,
+        $\mathbf{A}_0$, $\mathbf{A}_1$ i blok-dijagonalno formiranje mini-batch-a;
+  \item \texttt{src/dataset.py} -- učitavanje skupova, podizanje i keširanje kompleksa;
+  \item \texttt{src/models\_graph.py}, \texttt{src/models\_topo.py} -- modeli GCN, GIN, CINLite;
+  \item \texttt{src/train.py} -- treniranje, evaluacija i merenje vremena;
+  \item \texttt{experiments/run\_benchmark.py},\newline \texttt{experiments/plot\_results.py} --
+        izvršavanje svih eksperimenata, tabele i grafici;
+  \item \texttt{tests/test\_operators.py} -- 34 jedinična testa:
+        $\mathbf{B}_1\mathbf{B}_2=\mathbf{0}$, grafovi bez ciklusa, Hodge-ova teorema i spajanje u batch.
+\end{itemize}
+Svi rezultati se reprodukuju komandama:
+\small
+\begin{verbatim}
+python -m pytest tests/ -v
+python experiments/run_benchmark.py --dataset mutag --epochs 100
+python experiments/run_benchmark.py --dataset zinc --epochs 200 --seeds 0 1 2
+python experiments/plot_results.py --dataset mutag
+python experiments/plot_results.py --dataset zinc
+\end{verbatim}
+
+\end{document}

@@ -1,0 +1,149 @@
+Matching parameter budgets (target 100,000):
+  GCN                hidden_dim= 153  params=  99,604  (-0.4%)
+  GIN (GINE)         hidden_dim= 115  params=  99,479  (-0.5%)
+  CINLite            hidden_dim=  67  params= 100,644  (+0.6%)
+  CINLite-No2Cells   hidden_dim=  82  params=  99,886  (-0.1%)
+
+>> -m src.train --dataset zinc --model gcn --hidden_dim 153 --num_layers 3 --max_ring 6 --seed 2 --out D:\Uros_Milovanovic\Fakultet\9.master\2_neuralne_mreze\TGNN_project\results\zinc\gcn_s2.json --epochs 200
+[gcn] ep    1 | train 0.8710 | val 0.7103 | test 0.6947 | lr 1.0e-03 | 3.1s compute / 6.6s
+[gcn] ep   10 | train 0.5663 | val 0.5590 | test 0.5875 | lr 1.0e-03 | 3.1s compute / 6.8s
+[gcn] ep   20 | train 0.5096 | val 0.5350 | test 0.5649 | lr 1.0e-03 | 3.7s compute / 7.9s
+[gcn] ep   30 | train 0.4625 | val 0.5022 | test 0.5210 | lr 5.0e-04 | 3.5s compute / 7.9s
+[gcn] ep   40 | train 0.4546 | val 0.5250 | test 0.5529 | lr 5.0e-04 | 4.0s compute / 8.0s
+[gcn] ep   50 | train 0.4248 | val 0.4910 | test 0.5015 | lr 2.5e-04 | 3.1s compute / 7.0s
+[gcn] ep   60 | train 0.3991 | val 0.5689 | test 0.5888 | lr 1.3e-04 | 3.1s compute / 7.0s
+[gcn] ep   70 | train 0.3946 | val 0.4582 | test 0.4679 | lr 1.3e-04 | 3.1s compute / 6.9s
+[gcn] ep   80 | train 0.3885 | val 0.4564 | test 0.4685 | lr 1.3e-04 | 3.1s compute / 6.9s
+[gcn] ep   90 | train 0.3737 | val 0.4704 | test 0.4817 | lr 1.3e-04 | 3.2s compute / 7.2s
+[gcn] ep  100 | train 0.3630 | val 0.4635 | test 0.4791 | lr 6.3e-05 | 3.1s compute / 7.0s
+[gcn] ep  110 | train 0.3650 | val 0.4836 | test 0.4920 | lr 6.3e-05 | 3.2s compute / 7.2s
+[gcn] ep  120 | train 0.3609 | val 0.4487 | test 0.4675 | lr 6.3e-05 | 3.4s compute / 8.1s
+[gcn] ep  130 | train 0.3552 | val 0.4468 | test 0.4572 | lr 6.3e-05 | 3.5s compute / 8.5s
+[gcn] ep  140 | train 0.3460 | val 0.4435 | test 0.4578 | lr 3.1e-05 | 3.5s compute / 8.2s
+[gcn] ep  150 | train 0.3443 | val 0.4397 | test 0.4530 | lr 3.1e-05 | 3.5s compute / 8.4s
+[gcn] ep  160 | train 0.3452 | val 0.4484 | test 0.4618 | lr 1.6e-05 | 3.4s compute / 8.0s
+[gcn] ep  170 | train 0.3425 | val 0.4393 | test 0.4537 | lr 1.6e-05 | 3.5s compute / 8.4s
+[gcn] lr < 1e-05 -> early stop at epoch 171
+{
+ "metric": "mae",
+ "test_mae": 0.45562073588371277,
+ "val_mae": 0.4369421899318695,
+ "best_epoch": 149,
+ "num_params": 99604,
+ "model": "gcn",
+ "dataset": "zinc",
+ "total_time": 1328.1298276000016,
+ "compute_time_per_epoch": 3.30522765731439,
+ "epoch_time": 7.477274084795346,
+ "peak_memory_mb": 1006.85546875
+}
+saved -> D:\Uros_Milovanovic\Fakultet\9.master\2_neuralne_mreze\TGNN_project\results\zinc\gcn_s2.json
+
+>> -m src.train --dataset zinc --model gin --hidden_dim 115 --num_layers 3 --max_ring 6 --seed 2 --out D:\Uros_Milovanovic\Fakultet\9.master\2_neuralne_mreze\TGNN_project\results\zinc\gin_s2.json --epochs 200
+[gin] ep    1 | train 0.6835 | val 0.5366 | test 0.5597 | lr 1.0e-03 | 4.5s compute / 9.3s
+[gin] ep   10 | train 0.4185 | val 0.4009 | test 0.4120 | lr 1.0e-03 | 4.4s compute / 9.2s
+[gin] ep   20 | train 0.3580 | val 0.3712 | test 0.3876 | lr 1.0e-03 | 4.3s compute / 8.8s
+[gin] ep   30 | train 0.3418 | val 0.3864 | test 0.3894 | lr 1.0e-03 | 4.3s compute / 8.8s
+[gin] ep   40 | train 0.3232 | val 0.4209 | test 0.4371 | lr 1.0e-03 | 4.4s compute / 9.4s
+[gin] ep   50 | train 0.3288 | val 0.4297 | test 0.4298 | lr 1.0e-03 | 4.4s compute / 9.0s
+[gin] ep   60 | train 0.2724 | val 0.3153 | test 0.3185 | lr 5.0e-04 | 4.4s compute / 9.4s
+[gin] ep   70 | train 0.2642 | val 0.3035 | test 0.3098 | lr 5.0e-04 | 4.4s compute / 9.2s
+[gin] ep   80 | train 0.2575 | val 0.3149 | test 0.3221 | lr 5.0e-04 | 4.4s compute / 9.4s
+[gin] ep   90 | train 0.2293 | val 0.3013 | test 0.2998 | lr 2.5e-04 | 4.4s compute / 9.2s
+[gin] ep  100 | train 0.2235 | val 0.3076 | test 0.3075 | lr 2.5e-04 | 4.4s compute / 9.0s
+[gin] ep  110 | train 0.2065 | val 0.2899 | test 0.2809 | lr 1.3e-04 | 4.4s compute / 9.3s
+[gin] ep  120 | train 0.1998 | val 0.2914 | test 0.2821 | lr 1.3e-04 | 4.3s compute / 9.0s
+[gin] ep  130 | train 0.1973 | val 0.3037 | test 0.2957 | lr 1.3e-04 | 4.5s compute / 9.2s
+[gin] ep  140 | train 0.1864 | val 0.2897 | test 0.2754 | lr 6.3e-05 | 4.3s compute / 9.0s
+[gin] ep  150 | train 0.1800 | val 0.2885 | test 0.2759 | lr 6.3e-05 | 4.4s compute / 9.3s
+[gin] ep  160 | train 0.1751 | val 0.2908 | test 0.2758 | lr 6.3e-05 | 4.4s compute / 9.0s
+[gin] ep  170 | train 0.1756 | val 0.2877 | test 0.2740 | lr 6.3e-05 | 4.6s compute / 9.7s
+[gin] ep  180 | train 0.1704 | val 0.2848 | test 0.2719 | lr 3.1e-05 | 4.5s compute / 9.4s
+[gin] ep  190 | train 0.1661 | val 0.2834 | test 0.2689 | lr 1.6e-05 | 4.5s compute / 9.1s
+[gin] lr < 1e-05 -> early stop at epoch 198
+{
+ "metric": "mae",
+ "test_mae": 0.26752111315727234,
+ "val_mae": 0.28315621614456177,
+ "best_epoch": 195,
+ "num_params": 99479,
+ "model": "gin",
+ "dataset": "zinc",
+ "total_time": 1880.1509812000004,
+ "compute_time_per_epoch": 4.419932525250058,
+ "epoch_time": 9.222254400504895,
+ "peak_memory_mb": 1006.0625
+}
+saved -> D:\Uros_Milovanovic\Fakultet\9.master\2_neuralne_mreze\TGNN_project\results\zinc\gin_s2.json
+
+>> -m src.train --dataset zinc --model cinlite --hidden_dim 67 --num_layers 3 --max_ring 6 --seed 2 --out D:\Uros_Milovanovic\Fakultet\9.master\2_neuralne_mreze\TGNN_project\results\zinc\cinlite_s2.json --epochs 200
+[cinlite] ep    1 | train 0.7716 | val 0.5642 | test 0.5651 | lr 1.0e-03 | 7.8s compute / 12.9s
+[cinlite] ep   10 | train 0.3473 | val 0.4712 | test 0.4593 | lr 1.0e-03 | 7.6s compute / 12.2s
+[cinlite] ep   20 | train 0.2693 | val 0.3017 | test 0.2909 | lr 1.0e-03 | 7.9s compute / 12.6s
+[cinlite] ep   30 | train 0.2322 | val 0.3745 | test 0.3696 | lr 1.0e-03 | 7.6s compute / 12.2s
+[cinlite] ep   40 | train 0.2201 | val 0.2497 | test 0.2328 | lr 1.0e-03 | 7.7s compute / 12.4s
+[cinlite] ep   50 | train 0.2242 | val 0.2391 | test 0.2158 | lr 1.0e-03 | 7.6s compute / 12.3s
+[cinlite] ep   60 | train 0.1891 | val 0.2209 | test 0.1997 | lr 1.0e-03 | 7.8s compute / 12.7s
+[cinlite] ep   70 | train 0.1622 | val 0.2079 | test 0.1944 | lr 5.0e-04 | 7.4s compute / 11.9s
+[cinlite] ep   80 | train 0.1460 | val 0.2022 | test 0.1813 | lr 5.0e-04 | 7.6s compute / 12.3s
+[cinlite] ep   90 | train 0.1355 | val 0.1736 | test 0.1530 | lr 5.0e-04 | 7.8s compute / 12.6s
+[cinlite] ep  100 | train 0.1381 | val 0.1986 | test 0.1899 | lr 5.0e-04 | 7.7s compute / 12.2s
+[cinlite] ep  110 | train 0.1187 | val 0.1708 | test 0.1449 | lr 2.5e-04 | 7.6s compute / 12.2s
+[cinlite] ep  120 | train 0.1029 | val 0.1622 | test 0.1461 | lr 1.3e-04 | 7.8s compute / 12.7s
+[cinlite] ep  130 | train 0.1015 | val 0.1599 | test 0.1407 | lr 1.3e-04 | 7.5s compute / 12.1s
+[cinlite] ep  140 | train 0.0988 | val 0.1548 | test 0.1366 | lr 1.3e-04 | 7.6s compute / 12.2s
+[cinlite] ep  150 | train 0.0941 | val 0.1573 | test 0.1372 | lr 6.3e-05 | 7.6s compute / 12.4s
+[cinlite] ep  160 | train 0.0900 | val 0.1537 | test 0.1349 | lr 6.3e-05 | 7.7s compute / 12.2s
+[cinlite] ep  170 | train 0.0908 | val 0.1525 | test 0.1321 | lr 6.3e-05 | 7.6s compute / 12.3s
+[cinlite] ep  180 | train 0.0895 | val 0.1518 | test 0.1349 | lr 3.1e-05 | 7.7s compute / 12.4s
+[cinlite] ep  190 | train 0.0856 | val 0.1506 | test 0.1351 | lr 3.1e-05 | 7.8s compute / 12.5s
+[cinlite] ep  200 | train 0.0856 | val 0.1483 | test 0.1318 | lr 1.6e-05 | 7.6s compute / 12.4s
+{
+ "metric": "mae",
+ "test_mae": 0.13177695870399475,
+ "val_mae": 0.148288756608963,
+ "best_epoch": 200,
+ "num_params": 100644,
+ "model": "cinlite",
+ "dataset": "zinc",
+ "total_time": 2592.5762004999997,
+ "compute_time_per_epoch": 7.709755996002859,
+ "epoch_time": 12.426139479500488,
+ "peak_memory_mb": 1005.328125
+}
+saved -> D:\Uros_Milovanovic\Fakultet\9.master\2_neuralne_mreze\TGNN_project\results\zinc\cinlite_s2.json
+
+>> -m src.train --dataset zinc --model cinlite_no2 --hidden_dim 82 --num_layers 3 --max_ring 6 --seed 2 --out D:\Uros_Milovanovic\Fakultet\9.master\2_neuralne_mreze\TGNN_project\results\zinc\cinlite_no2_s2.json --epochs 200
+[cinlite_no2] ep    1 | train 0.7405 | val 0.6303 | test 0.6890 | lr 1.0e-03 | 6.9s compute / 11.6s
+[cinlite_no2] ep   10 | train 0.4047 | val 0.3716 | test 0.3851 | lr 1.0e-03 | 7.0s compute / 11.9s
+[cinlite_no2] ep   20 | train 0.3559 | val 0.3985 | test 0.4265 | lr 1.0e-03 | 6.4s compute / 10.9s
+[cinlite_no2] ep   30 | train 0.3073 | val 0.3383 | test 0.3510 | lr 5.0e-04 | 7.0s compute / 11.9s
+[cinlite_no2] ep   40 | train 0.2830 | val 0.3278 | test 0.3409 | lr 2.5e-04 | 8.0s compute / 13.2s
+[cinlite_no2] ep   50 | train 0.2632 | val 0.3127 | test 0.3193 | lr 1.3e-04 | 6.5s compute / 11.1s
+[cinlite_no2] ep   60 | train 0.2454 | val 0.3097 | test 0.3135 | lr 6.3e-05 | 7.1s compute / 12.2s
+[cinlite_no2] ep   70 | train 0.2445 | val 0.3082 | test 0.3142 | lr 6.3e-05 | 6.8s compute / 11.6s
+[cinlite_no2] ep   80 | train 0.2398 | val 0.3064 | test 0.3128 | lr 3.1e-05 | 6.8s compute / 11.8s
+[cinlite_no2] ep   90 | train 0.2324 | val 0.3060 | test 0.3099 | lr 1.6e-05 | 7.8s compute / 12.9s
+[cinlite_no2] lr < 1e-05 -> early stop at epoch 99
+{
+ "metric": "mae",
+ "test_mae": 0.3125017285346985,
+ "val_mae": 0.3038628101348877,
+ "best_epoch": 66,
+ "num_params": 99886,
+ "model": "cinlite_no2",
+ "dataset": "zinc",
+ "total_time": 1185.668262399995,
+ "compute_time_per_epoch": 6.753496257575185,
+ "epoch_time": 11.527772698989738,
+ "peak_memory_mb": 1006.27734375
+}
+saved -> D:\Uros_Milovanovic\Fakultet\9.master\2_neuralne_mreze\TGNN_project\results\zinc\cinlite_no2_s2.json
+| model | params | hidden_dim | seeds | compute_s_per_epoch | wall_s_per_epoch | peak_mem_mb | test_mae | val_mae | best_epoch |
+|---|---|---|---|---|---|---|---|---|---|
+| GCN | 99,604 | 153 | 3 | 3.32 | 7.50 | 1006.95 | 0.453 ± 0.004 | 0.441 ± 0.008 | 160 |
+| GIN (GINE) | 99,479 | 115 | 3 | 4.30 | 8.87 | 1006.60 | 0.271 ± 0.015 | 0.272 ± 0.011 | 171 |
+| CINLite | 100,644 | 67 | 3 | 7.41 | 11.94 | 1006.83 | 0.138 ± 0.005 | 0.146 ± 0.007 | 192 |
+| CINLite-No2Cells | 99,886 | 82 | 3 | 6.59 | 11.25 | 1007.26 | 0.302 ± 0.008 | 0.294 ± 0.008 | 113 |
+
+saved -> D:\Uros_Milovanovic\Fakultet\9.master\2_neuralne_mreze\TGNN_project\results\zinc_results.csv / .md

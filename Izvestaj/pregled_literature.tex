@@ -1,0 +1,157 @@
+% Pregled literature -- prati formu Izvestaj/Sablon_pregleda_literature.docx
+% Prevodjenje:  pdflatex pregled_literature.tex  (dva puta)
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[serbian]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries Pregled literature}
+\end{center}
+\vspace{0.5em}
+
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+  \toprule
+  \textbf{Ime i prezime} & Student Studentić \\
+  \textbf{Broj indeksa} & 0000/0000 \\
+  \textbf{Tema projektnog zadatka} & Topološko duboko učenje višeg reda: ćelijske mreže sa prosleđivanjem poruka
+  naspram standardnih grafovskih neuronskih mreža (GCN, GIN) \\
+  \textbf{Skup podataka} & ZINC (podskup od 12\,000 molekula, regresija) i MUTAG (188 molekula, binarna klasifikacija) \\
+  \bottomrule
+\end{tabularx}
+
+\section{Opis problema}
+Grafovske neuronske mreže (GNN) zasnovane na prosleđivanju poruka između susednih čvorova
+ograničene su po izražajnoj moći: ne mogu da razlikuju više grafova nego Weisfeiler--Lehman (1-WL)
+test izomorfizma~\cite{xu2019gin}. Kod molekula je ovo ograničenje posebno važno jer svojstva
+jedinjenja u velikoj meri zavise od prstenova (npr.\ benzenskog prstena), a standardni GNN ne
+\emph{vidi} prsten kao celinu.
+
+Topološko duboko učenje rešava ovaj problem tako što graf ,,podiže'' u bogatiju strukturu.
+Molekul se predstavlja kao dvodimenzionalni ćelijski kompleks: atomi su 0-ćelije, veze su 1-ćelije,
+a prstenovi (indukovani ciklusi dužine do $k$) su 2-ćelije~\cite{bodnar2021cwn}.
+Struktura kompleksa je opisana matricama incidencije $\mathbf{B}_1$ (čvor--veza) i $\mathbf{B}_2$
+(veza--prsten), za koje važi $\mathbf{B}_1\mathbf{B}_2=\mathbf{0}$, i Hodge-ovim Laplasijanima
+$\mathbf{L}_0=\mathbf{B}_1\mathbf{B}_1^\top$,
+$\mathbf{L}_1=\mathbf{B}_1^\top\mathbf{B}_1+\mathbf{B}_2\mathbf{B}_2^\top$,
+$\mathbf{L}_2=\mathbf{B}_2^\top\mathbf{B}_2$~\cite{lim2020hodge}.
+Cilj projekta je da se na molekulskim skupovima uporede GCN, GIN i pojednostavljena ćelijska mreža
+(CINLite) pri istom broju parametara. Porede se tačnost i računska cena (vreme po epohi, memorija),
+a ablacijom bez 2-ćelija proverava se koliko dobitka zaista donose prstenovi.
+
+\section{Relevantne metrike}
+\begin{itemize}
+  \item \textbf{MAE} (srednja apsolutna greška) za regresiju rastvorljivosti na skupu ZINC:
+        $\mathrm{MAE}=\frac{1}{n}\sum_i |y_i-\hat y_i|$. Bira se epoha sa najboljim validacionim MAE
+        i za nju se prijavljuje test MAE (manje je bolje).
+  \item \textbf{Tačnost} (accuracy) i \textbf{ROC-AUC} za binarnu klasifikaciju na skupu MUTAG.
+        Prijavljuju se kao srednja vrednost $\pm$ standardna devijacija kroz stratifikovanu 10-fold
+        unakrsnu validaciju.
+  \item \textbf{Računska cena}: broj parametara, vreme po epohi treninga i maksimalna zauzeta memorija.
+\end{itemize}
+
+\section{Postojeći pristupi i postignuti rezultati}
+\subsection{Pregled relevantnih pristupa}
+\textbf{GCN}~\cite{kipf2017gcn} je spektralno motivisana konvolucija prvog reda,
+$\mathbf{H}^{(l+1)}=\sigma(\tilde{\mathbf{D}}^{-1/2}\tilde{\mathbf{A}}\tilde{\mathbf{D}}^{-1/2}\mathbf{H}^{(l)}\mathbf{W}^{(l)})$.
+Jednostavna je i brza, ali ne koristi osobine veza i nije injektivna nad multiskupovima suseda.
+
+\textbf{GIN}~\cite{xu2019gin} pokazuje da je prosleđivanje poruka najviše onoliko moćno koliko 1-WL
+test. Predlaže agregaciju sumom i MLP,
+$h_v^{(l+1)}=\mathrm{MLP}\big((1+\epsilon)h_v^{(l)}+\sum_{u\in N(v)}h_u^{(l)}\big)$,
+koja dostiže tu granicu. Varijanta GINE dodaje osobine veza u poruke.
+
+\textbf{MPSN / SIN}~\cite{bodnar2021mpsn} prenosi prosleđivanje poruka na simplicijalne
+komplekse (klike postaju simpleksi) i definiše simplicijalni WL test, koji je strogo jači od 1-WL.
+Mana je što simpleksi mogu da modeluju samo klike, a molekuli skoro da nemaju trouglove.
+
+\textbf{CWN / CIN}~\cite{bodnar2021cwn} uopštava taj pristup na ćelijske komplekse, gde 2-ćelije mogu
+biti proizvoljni prstenovi. Poruke idu po \emph{boundary} relaciji (atomi$\to$veze, veze$\to$prstenovi)
+i po \emph{upper} susedstvu (atomi povezani vezom, veze u istom prstenu). CIN je strogo izražajniji od
+1-WL i može da ,,premosti'' prsten u konstantnom broju slojeva, nezavisno od veličine prstena.
+
+\textbf{Hodge-ovi Laplasijani}~\cite{lim2020hodge} daju linearno-algebarsku osnovu:
+$\dim\ker\mathbf{L}_k$ jednak je $k$-tom Betijevom broju, a ćelijsko prosleđivanje poruka
+može se posmatrati kao nelinearno uopštenje difuzije $\mathbf{L}_k\mathbf{H}_k$.
+
+\textbf{Benchmark na skupu ZINC}~\cite{dwivedi2020benchmarking} uvodi ZINC (12\,000 molekula) kao
+standardni skup za poređenje GNN-ova i fiksira protokol: podela 10\,000 / 1\,000 / 1\,000, cilj
+,,ograničena rastvorljivost'' (logP umanjen za ocenu teškoće sinteze i za broj dugih prstenova),
+MAE kao mera i smanjenje koraka učenja ($\times0{,}5$, zaustavljanje ispod $10^{-5}$). Upoređuje GCN,
+GraphSage, GAT, GIN i GatedGCN, ali i izražajnije modele višeg reda (RingGNN, 3WLGNN), pri oko 100k i
+oko 500k parametara.
+
+\textbf{HIMP}~\cite{fey2020himp} prosleđuje poruke istovremeno na grafu molekula i na njegovom
+,,junction tree'' stablu, u kome su prstenovi i druge celine čvorovi, uz razmenu poruka između ta
+dva nivoa. Na skupu ZINC smanjuje grešku GIN-E za 40--60\,\%. To je drugi način da se prstenovi
+uvedu u model, bez ćelijskog kompleksa.
+
+\subsection{Uporedni prikaz rezultata}
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}lXll@{}}
+  \toprule
+  \textbf{Izvor} & \textbf{Arhitektura / pristup} & \textbf{Metrika} & \textbf{Rezultat} \\
+  \midrule
+  \cite{kipf2017gcn} & GCN, Cora (klasifikacija čvorova) & tačnost & 81{,}5\,\% \\
+  \cite{bodnar2021cwn} & GCN, ZINC (bez osobina veza) & MAE & $0{,}469\pm0{,}002$ \\
+  \cite{xu2019gin} & GIN-0, MUTAG & tačnost & $89{,}4\pm5{,}6$\,\% \\
+  \cite{bodnar2021cwn} & GIN, ZINC (sa osobinama veza) & MAE & $0{,}252\pm0{,}014$ \\
+  \cite{dwivedi2020benchmarking} & GCN (4 sloja, 103k parametara), ZINC & MAE & $0{,}459\pm0{,}006$ \\
+  \cite{dwivedi2020benchmarking} & GIN (4 sloja, 103k parametara, bez osobina veza), ZINC & MAE & $0{,}387\pm0{,}015$ \\
+  \cite{dwivedi2020benchmarking} & 3WLGNN-E (103k parametara), ZINC & MAE & $0{,}256\pm0{,}054$ \\
+  \cite{fey2020himp} & GIN-E, ZINC & MAE & $0{,}252\pm0{,}014$ \\
+  \cite{fey2020himp} & HIMP (junction tree), ZINC & MAE & $0{,}151\pm0{,}006$ \\
+  \cite{bodnar2021mpsn} & SIN, PROTEINS / NCI1 & tačnost & $76{,}5\pm3{,}4$ / $82{,}8\pm2{,}2$\,\% \\
+  \cite{bodnar2021cwn} & CIN, MUTAG ($k=6$) & tačnost & $92{,}7\pm6{,}1$\,\% \\
+  \cite{bodnar2021cwn} & CIN-small ($\approx$100k parametara), ZINC & MAE & $0{,}094\pm0{,}004$ \\
+  \cite{bodnar2021cwn} & CIN, ZINC & MAE & $0{,}079\pm0{,}006$ \\
+  \cite{bodnar2021cwn} & CIN bez prstenova (ablacija), ZINC & MAE & $0{,}159\pm0{,}007$ \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+Napomena: rezultati za MUTAG u~\cite{xu2019gin,bodnar2021cwn} biraju epohu prema prosečnoj test tačnosti
+kroz fold-ove, pa su optimistični.
+
+\section{Kratak zaključak}
+Literatura pokazuje da je izražajnost standardnih GNN-ova ograničena 1-WL testom i da podizanje
+molekula u ćelijski kompleks sa prstenovima kao 2-ćelijama donosi i teorijski i praktičan dobitak.
+Na skupu ZINC CIN smanjuje MAE oko tri puta u odnosu na GIN, uz oko 2$\times$ duže vreme po epohi.
+Benchmark~\cite{dwivedi2020benchmarking} pokazuje i cenu izražajnosti: 3WLGNN-E ima MAE $0{,}256$
+pri oko 100k parametara, ali joj epoha traje oko 335\,s naspram 5{,}4\,s za GatedGCN-E (na hardveru
+autora), uz veliko rasipanje ($\pm0{,}054$).
+Ablacija~\cite{bodnar2021cwn} pokazuje da deo dobitka dolazi od eksplicitnog ažuriranja veza,
+a deo od samih prstenova. U projektu se ovo proverava pod kontrolisanim uslovima: isti budžet
+parametara, isti batch-evi i merenje računske cene, uz jednostavnu implementaciju zasnovanu na
+retkim matricama $\mathbf{B}_1$, $\mathbf{B}_2$.
+
+\begin{thebibliography}{9}
+\bibitem{kipf2017gcn} T.~N. Kipf, M.~Welling, ,,Semi-Supervised Classification with Graph Convolutional
+  Networks'', \emph{ICLR}, 2017. arXiv:1609.02907.
+\bibitem{xu2019gin} K.~Xu, W.~Hu, J.~Leskovec, S.~Jegelka, ,,How Powerful are Graph Neural Networks?'',
+  \emph{ICLR}, 2019. arXiv:1810.00826.
+\bibitem{bodnar2021mpsn} C.~Bodnar, F.~Frasca, Y.~G. Wang, N.~Otter, G.~Montúfar, P.~Liò, M.~Bronstein,
+  ,,Weisfeiler and Lehman Go Topological: Message Passing Simplicial Networks'', \emph{ICML}, 2021.
+  arXiv:2103.03212.
+\bibitem{bodnar2021cwn} C.~Bodnar, F.~Frasca, N.~Otter, Y.~G. Wang, P.~Liò, G.~Montúfar, M.~Bronstein,
+  ,,Weisfeiler and Lehman Go Cellular: CW Networks'', \emph{NeurIPS}, 2021. arXiv:2106.12575.
+\bibitem{dwivedi2020benchmarking} V.~P. Dwivedi, C.~K. Joshi, A.~T. Luu, T.~Laurent, Y.~Bengio,
+  X.~Bresson, ,,Benchmarking Graph Neural Networks'', arXiv:2003.00982, 2020.
+\bibitem{fey2020himp} M.~Fey, J.-G. Yuen, F.~Weichert, ,,Hierarchical Inter-Message Passing for
+  Learning on Molecular Graphs'', \emph{ICML Workshop on Graph Representation Learning and Beyond
+  (GRL+)}, 2020. arXiv:2006.12179.
+\bibitem{lim2020hodge} L.-H. Lim, ,,Hodge Laplacians on Graphs'', \emph{SIAM Review}, 62(3), 2020.
+  arXiv:1507.05379.
+\end{thebibliography}
+
+\end{document}

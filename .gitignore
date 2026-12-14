@@ -1,0 +1,10 @@
+.venv/
+data/
+__pycache__/
+*.pyc
+.pytest_cache/
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.synctex.gz
